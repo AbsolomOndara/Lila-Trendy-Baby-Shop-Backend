@@ -14,9 +14,12 @@ app.use(cors({origin(origin,cb){if(!origin||config.frontendUrl.includes(origin))
 app.use(express.json({limit:'1mb'}));
 app.use('/api',rateLimit({windowMs:60_000,limit:160,standardHeaders:'draft-7',legacyHeaders:false}));
 app.use('/api/admin/login',rateLimit({windowMs:15*60_000,limit:12,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many sign-in attempts. Please try again in a few minutes.'}}));
+app.use('/api/customers/login',rateLimit({windowMs:15*60_000,limit:10,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many sign-in attempts. Please wait a few minutes.'}}));
+app.use('/api/customers/register',rateLimit({windowMs:15*60_000,limit:8,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many account attempts. Please wait a few minutes.'}}));
+app.use('/api/orders',rateLimit({windowMs:15*60_000,limit:12,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'Too many checkout attempts. Please wait a few minutes.'}}));
 app.use('/api',publicRouter);
 app.use('/api/admin',adminRouter);
-app.use((err,_req,res,_next)=>{console.error(err.message);if(res.headersSent)return;res.status(err.status||500).json({error:err.status?err.message:'The shop could not complete that request. Please try again.'})});
+app.use((err,_req,res,_next)=>{console.error('[api]',err.code||err.name||'Error',err.message);if(res.headersSent)return;const dbError=['ECONNREFUSED','ENOTFOUND','ETIMEDOUT','ECONNRESET','28P01','3D000','57P03'].includes(err.code);res.status(err.status||(dbError?503:500)).json({error:err.status?err.message:dbError?'The shop database is unavailable. Check the Render DATABASE_URL and Neon database status.':'The shop could not complete that request. Please try again.'})});
 await initSchema();
 const server=app.listen(config.port,'0.0.0.0',()=>console.log(`Lila Trendy Baby API listening on ${config.port}`));
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(async()=>{await pool.end();process.exit(0)}));

@@ -3,6 +3,11 @@ CREATE TABLE IF NOT EXISTS admins (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
  name TEXT NOT NULL DEFAULT 'Shop Admin', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS customers (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+ phone TEXT NOT NULL, password_hash TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 CREATE TABLE IF NOT EXISTS products (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, category TEXT NOT NULL,
  description TEXT NOT NULL DEFAULT '', price NUMERIC(12,2), compare_at_price NUMERIC(12,2), stock INTEGER NOT NULL DEFAULT 0,
@@ -16,7 +21,7 @@ CREATE TABLE IF NOT EXISTS subscribers (
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), CHECK(email IS NOT NULL OR phone IS NOT NULL)
 );
 CREATE TABLE IF NOT EXISTS orders (
- id UUID PRIMARY KEY DEFAULT gen_random_uuid(), customer_name TEXT NOT NULL, email TEXT, phone TEXT NOT NULL,
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), customer_id UUID REFERENCES customers(id) ON DELETE SET NULL, customer_name TEXT NOT NULL, email TEXT, phone TEXT NOT NULL,
  delivery_address TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new',
  total NUMERIC(12,2), payment_method TEXT NOT NULL DEFAULT 'mpesa', payment_status TEXT NOT NULL DEFAULT 'unpaid',
  checkout_request_id TEXT UNIQUE, merchant_request_id TEXT, mpesa_receipt TEXT, payment_phone TEXT,
@@ -24,6 +29,7 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 ALTER TABLE products ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'mpesa';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id UUID REFERENCES customers(id) ON DELETE SET NULL;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'unpaid';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS checkout_request_id TEXT UNIQUE;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS merchant_request_id TEXT;
